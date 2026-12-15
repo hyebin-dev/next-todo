@@ -1,3 +1,7 @@
+# Next Todo · 할 일 관리
+
+[할 일 화면](app/todo/page.tsx) · [목록과 등록 API](app/api/todo/route.ts) · [상세·수정·삭제 API](app/api/todo/%5Bid%5D/route.ts) · [DB 연결](lib/db.ts)
+
 ## 1. 프로젝트 개요
 
 - **프로젝트 유형**: 개인 프로젝트 (수업 실습 확장)
@@ -76,9 +80,9 @@ UI/UX 개선과 기능 확장을 거쳐 **개인 프로젝트 형태로 분리**
 ### 5-1. Quick Start (Demo mode, DB 불필요)
 
 ```bash
-npm install
+npm ci
 npm run dev
-````
+```
 
 브라우저에서 아래 주소로 접속합니다.
 
@@ -97,8 +101,6 @@ http://localhost:3000/todo
 `.env.example`을 참고하여 `.env.local` 파일을 생성합니다.
 
 ```env
-NEXT_PUBLIC_API_URL=http://localhost:3000/api
-
 MYSQL_HOST=localhost
 MYSQL_PORT=3306
 MYSQL_USER=reactUser
@@ -108,8 +110,25 @@ MYSQL_DATABASE=next_todo
 
 #### 2) MySQL 준비
 
-* 데이터베이스 생성
-* `todos` 테이블 생성
+로컬 개발용 빈 데이터베이스에 적용할 수 있는 예시입니다. `MYSQL_DATABASE`와 데이터베이스 이름을 맞추고 해당 DB에 접근할 수 있는 개발용 계정을 설정하세요. 목록과 등록에서 사용하는 필드 외에 수정 API에서 갱신하는 `updated_at`이 필요합니다.
+
+```sql
+CREATE DATABASE IF NOT EXISTS next_todo CHARACTER SET utf8mb4;
+USE next_todo;
+
+CREATE TABLE IF NOT EXISTS todos (
+  id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  title VARCHAR(255) NOT NULL,
+  description TEXT NULL,
+  priority TINYINT UNSIGNED NOT NULL DEFAULT 2,
+  due_date DATE NULL,
+  sort_order INT NOT NULL DEFAULT 0,
+  is_done TINYINT(1) NOT NULL DEFAULT 0,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+```
+
+`IF NOT EXISTS`는 이미 있는 테이블의 컬럼을 변경하지 않습니다.
 
 #### 3) 실행
 
