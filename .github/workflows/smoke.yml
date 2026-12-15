@@ -1,0 +1,41 @@
+name: Next Todo smoke test
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      MYSQL_HOST: 127.0.0.1
+      MYSQL_PORT: "3307"
+      MYSQL_USER: demo
+      MYSQL_PASSWORD: demo
+      MYSQL_DATABASE: next_todo
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Check HTTP route and DB-unavailable response
+        shell: bash
+        run: |
+          npm run start -- --hostname 127.0.0.1 > /tmp/next-todo.log 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true; cat /tmp/next-todo.log' EXIT
+          ready=0
+          for i in $(seq 1 30); do
+            if curl --fail --silent --max-time 3 http://127.0.0.1:3000/todo -o /tmp/next-todo.html; then ready=1; break; fi
+            sleep 1
+          done
+          test "$ready" -eq 1
+          code=$(curl --silent --max-time 10 -o /tmp/next-todo-api.json -w '%{http_code}' http://127.0.0.1:3000/api/todo)
+          test "$code" = "500"
+          node -e 'const data=JSON.parse(require("fs").readFileSync("/tmp/next-todo-api.json","utf8"));if(data.message!=="DB error")process.exit(1)'
